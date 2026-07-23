@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - app-storage:/app/storage
+      - app-database:/app/database
+  queue:
+    build: .
+    command: php artisan queue:work --tries=3 --timeout=300
+    env_file: .env
+    volumes:
+      - app-storage:/app/storage
+      - app-database:/app/database
+    depends_on:
+      - app
+volumes:
+  app-storage:
+  app-database:
