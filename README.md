@@ -1,67 +1,72 @@
-# Secure Exam PDF
+# 🔒 Secure Exam PDF
 
-یک برنامه Laravel 13 برای دریافت فایل JSON سوالات، رندر هر صفحه به PNG با Chromium و ساخت PDF نهایی از تصاویر.
+A **Laravel 13** application that converts JSON exam questions into **rasterized, watermarked, copy-protected PDF files** using headless Chromium and TCPDF.
 
-## جریان پردازش
+---
 
-1. فایل JSON با محدودیت MIME، پسوند، اندازه و schema اعتبارسنجی می‌شود.
-2. فایل در disk خصوصی و با نام تصادفی ذخیره می‌شود.
-3. Job صف، هر صفحه را در قالب HTML مستقل آماده می‌کند.
-4. Browsershot و Chromium صفحه را با DPI قابل تنظیم به PNG تبدیل می‌کنند.
-5. TCPDF تصاویر را بدون لایه متن داخل PDF قرار می‌دهد.
-6. PDF با owner password تصادفی محافظت و مجوز copy/modify/extract غیرفعال می‌شود.
-7. فایل ورودی و تمام تصاویر موقت حذف می‌شوند.
-8. دانلود فقط با URL امضاشده و زمان‌دار انجام می‌شود.
+## 🎯 Overview
 
-## اجرا با Docker
+**Secure Exam PDF** is a security-focused document generation tool for educational institutions, exam centers, and assessment platforms. It ingests exam questions in JSON format, renders each page as a high-resolution PNG with Chromium, and assembles them into a final PDF with **multiple layers of copy protection** — rasterization, watermarking, owner-password encryption, and signed download URLs.
 
-```bash
-cp .env.example .env
-docker compose build
-docker compose run --rm app php artisan key:generate
-docker compose run --rm app php artisan migrate
-docker compose up
-```
+No single method is foolproof, but combined, these layers make automated extraction, copying, and redistribution impractical.
 
-برنامه روی `http://localhost:8000` در دسترس است. فایل [examples/exam.json](examples/exam.json) نمونه ورودی است.
+---
 
-## اجرا بدون Docker
+## 🔄 Processing Pipeline
 
-PHP 8.3 یا جدیدتر، Composer، Node.js و Chromium لازم است.
+1. **Validate** — JSON file is checked for MIME type, extension, size, and schema.
+2. **Store** — File is saved to private disk storage with a random filename.
+3. **Queue** — A background job prepares each page as a standalone HTML template.
+4. **Render** — Browsershot + Chromium converts each page to PNG at a configurable DPI.
+5. **Assemble** — TCPDF embeds the images into a PDF **without a text layer**.
+6. **Protect** — PDF is encrypted with a random **owner password**; copy/modify/extract permissions are disabled.
+7. **Cleanup** — Input JSON and all temporary images are deleted.
+8. **Deliver** — Download is only possible via a **signed, time-limited URL**.
 
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate
-php artisan serve
-php artisan queue:work --tries=3 --timeout=300
-```
+---
 
-مسیرهای `CHROME_PATH`، `NODE_PATH` و `NPM_PATH` باید در `.env` با سیستم مقصد هماهنگ شوند.
+## ✨ Key Features
 
-## ساختار JSON
+- **JSON Schema Validation** — Strict input validation (MIME, extension, size, schema)
+- **Chromium Rasterization** — Pixel-perfect rendering via Browsershot with adjustable DPI
+- **No Text Layer** — TCPDF embeds images only, preventing copy/paste extraction
+- **Watermarking** — Traceable watermarks embedded in rendered pages
+- **PDF Permission Lockdown** — Copy, modify, and extract permissions disabled
+- **Owner Password Encryption** — Random owner password per PDF
+- **Private Storage** — Input files stored privately with random filenames
+- **Signed Download URLs** — Time-limited, signed URLs prevent unauthorized access
+- **No Caching** — Responses are not cached
+- **Rate Limiting** — Protects against abuse
+- **Queue-Based Processing** — Heavy rendering offloaded to background jobs
+- **Automatic Cleanup** — Input and temporary images deleted after processing
+
+---
+
+## 🛠️ Tech Stack
+
+| Component | Technology |
+|-----------|-----------|
+| **Framework** | Laravel 13 |
+| **Language** | PHP 8.3+ |
+| **PDF Engine** | TCPDF (images only, no text layer) |
+| **Renderer** | Browsershot + headless Chromium |
+| **Storage** | Private disk (random filenames) |
+| **Queue** | Laravel Queue (`--tries=3 --timeout=300`) |
+| **Deployment** | Docker (Dockerfile + compose.yaml) |
+| **Testing** | PHPUnit (`php artisan test`) |
+
+---
+
+## 📋 JSON Input Format
 
 ```json
 {
-  "title": "عنوان آزمون",
+  "title": "Exam Title",
   "pages": [
     {
       "questions": [
-        {"text": "متن سوال", "options": ["گزینه اول", "گزینه دوم"]}
+        { "text": "Question text", "options": ["Option 1", "Option 2"] }
       ]
     }
   ]
 }
-```
-
-## تست
-
-```bash
-php artisan test
-```
-
-## ملاحظات امنیتی
-
-هیچ PDF دیجیتال ضدکپی مطلق نیست. این پروژه استخراج خودکار را با rasterization، حذف لایه متن، watermark قابل ردیابی، محدودیت مجوزهای PDF، فایل خصوصی، نام غیرقابل حدس، لینک موقت، عدم cache و rate limiting دشوار می‌کند. عکس‌برداری از نمایشگر یا شکستن DRM در سمت کاربر به‌طور کامل قابل جلوگیری نیست.
